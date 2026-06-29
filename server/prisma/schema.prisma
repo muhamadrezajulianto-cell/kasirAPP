@@ -1,0 +1,143 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Outlet {
+  id           String        @id @default(uuid())
+  name         String
+  address      String?
+  phone        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  customers    Customer[]
+  products     Product[]
+  transactions Transaction[]
+  users        User[]
+  settings     Setting[]
+  deviceKeys   DeviceKey[]
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  password     String
+  role         String        @default("CASHIER")
+  outletId     String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+  outlet       Outlet        @relation(fields: [outletId], references: [id])
+}
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id           String            @id @default(uuid())
+  name         String
+  sku          String            @unique
+  barcode      String?           @unique
+  price        Float             @default(0)
+  costPrice    Float             @default(0)
+  stock        Int               @default(0)
+  minStock     Int               @default(5)
+  image        String?
+  categoryId   String
+  outletId     String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  outlet       Outlet            @relation(fields: [outletId], references: [id])
+  category     Category          @relation(fields: [categoryId], references: [id])
+  stockHistory StockMovement[]
+  items        TransactionItem[]
+}
+
+model Customer {
+  id           String        @id @default(uuid())
+  name         String
+  email        String?
+  phone        String?
+  points       Int           @default(0)
+  outletId     String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  outlet       Outlet        @relation(fields: [outletId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id            String            @id @default(uuid())
+  invoiceNumber String            @unique
+  totalAmount   Float             @default(0)
+  discount      Float             @default(0)
+  tax           Float             @default(0)
+  payableAmount Float             @default(0)
+  paidAmount    Float             @default(0)
+  changeAmount  Float             @default(0)
+  paymentMethod String
+  status        String            @default("COMPLETED")
+  userId        String
+  outletId      String
+  customerId    String?
+  createdAt     DateTime          @default(now())
+  customer      Customer?         @relation(fields: [customerId], references: [id])
+  outlet        Outlet            @relation(fields: [outletId], references: [id])
+  user          User              @relation(fields: [userId], references: [id])
+  items         TransactionItem[]
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid())
+  transactionId String
+  productId     String
+  quantity      Int
+  price         Float
+  subtotal      Float
+  note          String?
+  product       Product     @relation(fields: [productId], references: [id])
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+}
+
+model StockMovement {
+  id        String   @id @default(uuid())
+  productId String
+  type      String
+  quantity  Int
+  note      String?
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  outletId  String
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  outlet    Outlet   @relation(fields: [outletId], references: [id])
+  
+  @@unique([outletId, key])
+}
+
+model DeviceKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  isUsed    Boolean  @default(false)
+  deviceId  String?
+  outletId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  outlet    Outlet   @relation(fields: [outletId], references: [id])
+}
